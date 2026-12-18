@@ -311,16 +311,17 @@ plt.close()
 
 Tmax_q10 = np.inf
 n = 20
-
+N_q10 = 10000
+kappa_q10 = 0.8
 Z0_liste_q10 = np.array([1, 10, 100])
-S0_liste_q10 = N - Z0_liste_q10
-Z_zoom_q10 = 5
+S0_liste_q10 = N_q10 - Z0_liste_q10
 
 for j in range(len(Z0_liste_q10)):
 
     S0_q10 = S0_liste_q10[j]
     Z0_q10 = Z0_liste_q10[j]
     T_zoom_max = 0
+    Z_zoom_q10 = Z0_q10 + 4
 
     fig1, ax1 = plt.subplots(figsize=(10, 6))
     fig2, ax2 = plt.subplots(figsize=(10, 6))
@@ -329,13 +330,13 @@ for j in range(len(Z0_liste_q10)):
 
     for i in range(n):
 
-        T_Sto_q10, S_Sto_q10, R_Sto_q10, Z_Sto_q10 = modele_stochastique(S0_q10, R0, Z0_q10, N, beta, kappa, Tmax_q10)
+        T_Sto_q10, S_Sto_q10, R_Sto_q10, Z_Sto_q10 = modele_stochastique(S0_q10, R0, Z0_q10, N, beta, kappa_q10, Tmax_q10)
         
         T_Sto_max = max(T_Sto_max, T_Sto_q10[-1])
 
-        ax1.step(T_Sto_q10, S_Sto_q10, color="blue", alpha=0.30, linewidth = 1.5, label=r"$S_{stochastique}(t)-S_0$" if i == 0 else None, where ="post")
-        ax1.step(T_Sto_q10, R_Sto_q10, color="green", alpha=0.30, linewidth = 1.5, label=r"$R_{stochastique}(t)-R_0$" if i == 0 else None, where ="post")
-        ax1.step(T_Sto_q10, Z_Sto_q10, color="red", alpha=0.30, linewidth = 1.5, label=r"$Z_{stochastique}(t)-Z_0$" if i == 0 else None, where ="post")
+        ax1.step(T_Sto_q10, S_Sto_q10, color="blue", alpha=0.30, linewidth = 1.5, label=r"$S_{stochastique}(t)$" if i == 0 else None, where ="post")
+        ax1.step(T_Sto_q10, R_Sto_q10, color="green", alpha=0.30, linewidth = 1.5, label=r"$R_{stochastique}(t)$" if i == 0 else None, where ="post")
+        ax1.step(T_Sto_q10, Z_Sto_q10, color="red", alpha=0.30, linewidth = 1.5, label=r"$Z_{stochastique}(t)$" if i == 0 else None, where ="post")
         
         atteint = Z_Sto_q10 >= Z_zoom_q10
         idx = np.argmax(atteint) if atteint.any() else len(Z_Sto_q10) - 1
@@ -348,14 +349,14 @@ for j in range(len(Z0_liste_q10)):
         ax2.step(T_cut, Z_Sto_q10[:idx + 1] - Z0_q10, color="red", alpha=0.30, linewidth = 1.5, label=r"$Z_{stochastique}(t)-Z_0$" if i == 0 else None, where = "post")
 
     T_Det_q10 = np.linspace(0, T_Sto_max, 500)
-    Solve = odeint( modele_deterministe, [S0_q10, R0, Z0_q10], T_Det_q10, args=(kappa, beta))
+    Solve = odeint( modele_deterministe, [S0_q10, R0, Z0_q10], T_Det_q10, args=(kappa_q10, beta))
 
     S_Det_q10 = Solve[:, 0]
     R_Det_q10 = Solve[:, 1]
     Z_Det_q10 = Solve[:, 2]
 
     T_Det_zoom = np.linspace(0, T_zoom_max, 500)
-    Solve_zoom = odeint(modele_deterministe, [S0_q10, R0, Z0_q10], T_Det_zoom, args=(kappa, beta))
+    Solve_zoom = odeint(modele_deterministe, [S0_q10, R0, Z0_q10], T_Det_zoom, args=(kappa_q10, beta))
     
     ax1.plot(T_Det_q10, S_Det_q10, color="blue", linewidth=2, label=r"$S_{deterministe}(t)$")
     ax1.plot(T_Det_q10, R_Det_q10, color="green", linewidth=2, label=r"$R_{deterministe}(t)$")
@@ -390,7 +391,6 @@ Tmax_q11 = np.inf
 beta_q11 = 1
 kappa_q11 = 0.8
 n_q11 = 1000
-N_q11 = 1000
 S0_q11 = np.array([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 999])
 Z0_q11 = 1
 R0_q11 = 0
@@ -406,11 +406,11 @@ def proba(n, S0, R0, Z0, N, beta, kappa, Tmax):
 
 P_ext_Sto = np.zeros(len(S0_q11))
 for i in range(len(S0_q11)):
-    P_ext_Sto[i] = proba(n_q11, S0_q11[i], R0_q11, Z0_q11, N_q11, beta_q11, kappa_q11, Tmax_q11)
+    P_ext_Sto[i] = proba(n_q11, S0_q11[i], R0_q11, Z0_q11, S0_q11[i] + Z0_q11, beta_q11, kappa_q11, Tmax_q11)
 
 plt.figure(figsize=(10, 6))
 
-plt.plot(np.log2(S0_q11), P_ext_Sto, color="blue", linewidth=2, label=r"$P_{\mathrm{ext,exp}}$")
+plt.errorbar(np.log2(S0_q11), P_ext_Sto, color="blue", linewidth=2, label=r"$P_{\mathrm{ext,exp}}$", yerr=np.sqrt(P_ext_Sto*(1-P_ext_Sto)/n_q11), elinewidth=0.8, capsize=2)
 plt.axhline(kappa_q11/beta_q11, color ="red", linewidth=2, label=r"$P_{\mathrm{ext}}$")
 plt.axhline(0.9 * kappa_q11/beta_q11, color="red", linestyle=":", label=r"$P_{\mathrm{ext}} \pm 10\,\%$")
 plt.axhline(1.1 * kappa_q11/beta_q11, color="red", linestyle=":")
